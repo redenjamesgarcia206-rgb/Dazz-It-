@@ -1214,30 +1214,30 @@ class DazzitViewModel(application: Application) : AndroidViewModel(application) 
     }
 
 fun refreshSavedSongCount() {
-        viewModelScope.launch {
-            val app = getApplication<Application>()
-            val settingsSnapshot = _uiState.value.settings
-            val (saved, summary) = withContext(Dispatchers.IO) {
-                val cached = runCatching { songs.saved() }.getOrDefault(emptyList())
-                val downloaded = runCatching {
-                    StreamDownloadManager.loadHiddenDownloadedTracks(app)
-                }.getOrDefault(emptyList())
-                val merged = (downloaded + cached).distinctBy { track -> track.videoId ?: track.id }
-                val storage = runCatching {
-                    StreamDownloadManager.inspectStorageLocations(app, settingsSnapshot)
-                }.getOrNull()
-                merged to storage
-            }
-            _uiState.update { state ->
-                val combinedSaved = (saved + state.savedTracks).distinctBy { track -> track.videoId ?: track.id }
-                state.copy(
-                    savedSongCount = combinedSaved.size,
-                    savedTracks = combinedSaved,
-                    storageSummary = summary ?: state.storageSummary,
-                )
-            }
+    viewModelScope.launch {
+        val app = getApplication<Application>()
+        val settingsSnapshot = _uiState.value.settings
+        val (saved, summary) = withContext(Dispatchers.IO) {
+            val cached: List<LibraryTrack> = runCatching { songs.saved() }.getOrDefault(emptyList())
+            val downloaded: List<LibraryTrack> = runCatching {
+                StreamDownloadManager.loadHiddenDownloadedTracks(app)
+            }.getOrDefault(emptyList())
+            val merged: List<LibraryTrack> = (downloaded + cached).distinctBy { track -> track.videoId ?: track.id }
+            val storage = runCatching {
+                StreamDownloadManager.inspectStorageLocations(app, settingsSnapshot)
+            }.getOrNull()
+            merged to storage
+        }
+        _uiState.update { state ->
+            val combinedSaved: List<LibraryTrack> = (saved + state.savedTracks).distinctBy { track -> track.videoId ?: track.id }
+            state.copy(
+                savedSongCount = combinedSaved.size,
+                savedTracks = combinedSaved,
+                storageSummary = summary ?: state.storageSummary,
+            )
         }
     }
+}
 
     fun clearYoutubeLikedTracks() {
         _uiState.update { it.copy(youtubeLikedTracks = emptyList()) }

@@ -256,17 +256,18 @@ object StreamDownloadManager {
                 } else {
                     null
                 }
-                val lyricsRaw = if (settings.downloadIncludeLyrics) {
-                    runCatching {
-                        LyricsResolver.resolveRawAndParsedForTrack(
-                            context = context,
-                            track = track,
-                            providers = settings.lyricsProviders,
-                        )?.first?.takeIf { it.isNotBlank() }
-                    }.getOrNull()
-                } else {
-                    null
-                }
+val lyricsRaw: String? = if (settings.downloadIncludeLyrics) {
+    runCatching {
+        val resolved = LyricsResolver.resolveRawAndParsedForTrack(
+            context = context,
+            track = track,
+            providers = settings.lyricsProviders,
+        )
+        resolved?.first?.takeIf { it.isNotBlank() }
+    }.getOrNull()
+} else {
+    null
+}
 
                 // Attempt inline container tag/art/lyrics embedding on staging file before final publish
                 if (settings.downloadIncludeMetadata || coverBytes != null || lyricsRaw != null) {
@@ -354,20 +355,7 @@ object StreamDownloadManager {
     ): List<StreamDownloadCandidate> {
         val out = mutableListOf<StreamDownloadCandidate>()
 
-        // 1. Probe enabled Web Modules & Hi-Fi addons via sandboxed ModuleNetworkInterceptor
-        val enabledModules = settings.addonSources.entries.filter { it.enabled }
-        for (entry in enabledModules) {
-            if (entry.kind == AddonSourceKind.MUZO_DATA) continue
-            val moduleCandidates = runCatching {
-                queryWebModuleDownloadCandidates(
-                    entry = entry,
-                    track = track,
-                    securityRepository = securityRepository,
-                    allowLocalHttp = false,
-                )
-            }.getOrDefault(emptyList())
-            out += moduleCandidates
-        }
+val enabledModules = emptyList<AddonSourceEntry>()
 
         // 2. Resolve highest-bitrate YouTube Music stream (resolving videoId if needed for Spotify/catalog tracks)
         val resolvedVideoId = track.videoId?.takeIf { it.matches(Regex("[A-Za-z0-9_-]{11}")) }

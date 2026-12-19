@@ -257,7 +257,7 @@ object StreamDownloadManager {
                     null
                 }
 val lyricsRaw: String? = if (settings.downloadIncludeLyrics) {
-    runCatching {
+    runCatching<String?> {
         val resolved = LyricsResolver.resolveRawAndParsedForTrack(
             context = context,
             track = track,

@@ -218,7 +218,7 @@ object StreamDownloadManager {
      * Downloads [track] in the highest quality available across enabled Web Modules and
      * YouTube Music, optionally embedding/bundling cover art, metadata tags, and lyrics.
      */
-    suspend fun downloadTrack(
+    internal suspend fun downloadTrack(
         context: Context,
         track: LibraryTrack,
         settings: UserSettings,
@@ -246,7 +246,7 @@ object StreamDownloadManager {
                     candidate = best,
                     destFile = tempAudio,
                     securityRepository = securityRepository,
-                    allowLocalHttp = settings.allowLocalWebModuleHttp,
+                    allowLocalHttp = false,
                 )
 
                 val probed = probeAudioFile(tempAudio, best)
@@ -363,7 +363,7 @@ object StreamDownloadManager {
                     entry = entry,
                     track = track,
                     securityRepository = securityRepository,
-                    allowLocalHttp = settings.allowLocalWebModuleHttp,
+                    allowLocalHttp = false,
                 )
             }.getOrDefault(emptyList())
             out += moduleCandidates

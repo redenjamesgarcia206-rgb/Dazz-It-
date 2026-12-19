@@ -1213,31 +1213,31 @@ class DazzitViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun refreshSavedSongCount() {
-        viewModelScope.launch {
-            val app = getApplication<Application>()
-            val settingsSnapshot = _uiState.value.settings
-            val (saved, summary) = withContext(Dispatchers.IO) {
-                val cached = runCatching { songs.saved() }.getOrDefault(emptyList())
-                val downloaded = runCatching {
-                    app.dazzit.player.hardware.StreamDownloadManager.loadHiddenDownloadedTracks(app)
-                }.getOrDefault(emptyList())
-                val merged = (downloaded + cached).distinctBy { it.videoId ?: it.id }
-                val storage = runCatching {
-                    app.dazzit.player.hardware.StreamDownloadManager.inspectStorageLocations(app, settingsSnapshot)
-                }.getOrNull()
-                merged to storage
-            }
-            _uiState.update { state ->
-                val combinedSaved = (saved + state.savedTracks).distinctBy { it.videoId ?: it.id }
-                state.copy(
-                    savedSongCount = combinedSaved.size,
-                    savedTracks = combinedSaved,
-                    storageSummary = summary ?: state.storageSummary,
-                )
-            }
+fun refreshSavedSongCount() {
+    viewModelScope.launch {
+        val app = getApplication<Application>()
+        val settingsSnapshot = _uiState.value.settings
+        val (saved, summary) = withContext(Dispatchers.IO) {
+            val cached = runCatching { songs.saved() }.getOrDefault(emptyList())
+            val downloaded = runCatching {
+                app.dazzit.player.hardware.StreamDownloadManager.loadHiddenDownloadedTracks(app)
+            }.getOrDefault(emptyList())
+            val merged = (downloaded + cached).distinctBy { track -> track.videoId ?: track.id }
+            val storage = runCatching {
+                app.dazzit.player.hardware.StreamDownloadManager.inspectStorageLocations(app, settingsSnapshot)
+            }.getOrNull()
+            merged to storage
+        }
+        _uiState.update { state ->
+            val combinedSaved = (saved + state.savedTracks).distinctBy { track -> track.videoId ?: track.id }
+            state.copy(
+                savedSongCount = combinedSaved.size,
+                savedTracks = combinedSaved,
+                storageSummary = summary ?: state.storageSummary,
+            )
         }
     }
+}
 
     fun refreshYoutubeLikedTracks() {
         val currentSession = musicLogin.session
@@ -5693,18 +5693,18 @@ class DazzitViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch { settingsRepo.setDownloadIncludeLyrics(enabled) }
     }
 
-    fun refreshStorageSummary() {
-        viewModelScope.launch(Dispatchers.IO) {
-            val app = getApplication<Application>()
-            val summary = runCatching {
-                app.dazzit.player.hardware.StreamDownloadManager.inspectStorageLocations(
-                    context = app,
-                    settings = _uiState.value.settings,
-                )
-            }.getOrNull() ?: return@launch
-            _uiState.update { it.copy(storageSummary = summary) }
-        }
+fun refreshStorageSummary() {
+    viewModelScope.launch(Dispatchers.IO) {
+        val context = getApplication<Application>()
+        val summary = runCatching {
+            StreamDownloadManager.inspectStorageLocations(
+                context = context,
+                settings = _uiState.value.settings,
+            )
+        }.getOrNull() ?: return@launch
+        _uiState.update { it.copy(storageSummary = summary) }
     }
+}
 
     fun clearStreamCacheStorage() {
         viewModelScope.launch(Dispatchers.IO) {
@@ -5741,7 +5741,7 @@ class DazzitViewModel(application: Application) : AndroidViewModel(application) 
                         )
                     }
                 }
-                val result = app.dazzit.player.hardware.StreamDownloadManager.downloadTrack(
+                val result = StreamDownloadManager.downloadTrack(
                     context = app,
                     track = track,
                     settings = _uiState.value.settings,
@@ -5754,8 +5754,8 @@ class DazzitViewModel(application: Application) : AndroidViewModel(application) 
                     okCount++
                     val saved = result.savedTrack
                     _uiState.update { state ->
-                        val updatedQueue = (listOf(saved) + state.queue).distinctBy { it.id }
-                        val updatedSaved = (listOf(saved) + state.savedTracks).distinctBy { it.videoId ?: it.id }
+                        val updatedQueue: List<LibraryTrack> = (listOf(saved) + state.queue).distinctBy { track -> track.id }
+                        val updatedSaved: List<LibraryTrack> = (listOf(saved) + state.savedTracks).distinctBy { track -> track.videoId ?: track.id }
                         state.copy(
                             queue = updatedQueue,
                             savedTracks = updatedSaved,
